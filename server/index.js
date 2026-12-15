@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import connectDB from './config/db.js';
 import storeRoutes from './routes/storeRoutes.js';
 import authRoutes from './routes/authRoutes.js';
@@ -13,6 +13,9 @@ import issueRoutes from './routes/issueRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import supplierRoutes from './routes/supplierRoutes.js';
 import purchaseRoutes from './routes/purchaseRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import { auditTrail } from './middleware/audit.js';
+import auditRoutes from './routes/auditRoutes.js';
 
 // Refuse to start with missing or weak settings
 const { MONGO_URI, CLIENT_URL, JWT_SECRET } = process.env;
@@ -31,6 +34,8 @@ app.use(cors({ origin: CLIENT_URL.split(',').map((url) => url.trim()) }));
 app.use(express.json({ limit: '100kb' }));
 
 const tooMany = (text) => ({ message: text });
+app.use(express.json({ limit: '100kb' }));
+app.use(auditTrail);
 
 // General limit for the whole API
 app.use('/api', rateLimit({
@@ -60,6 +65,8 @@ app.use('/api/issues', issueRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/suppliers', supplierRoutes);
 app.use('/api/purchases', purchaseRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/audit', auditRoutes);
 
 // Must stay after all routes
 app.use((err, req, res, next) => {

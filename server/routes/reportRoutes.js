@@ -21,12 +21,19 @@ router.get('/summary', async (req, res) => {
     Product.countDocuments({ active: true }),
     Stock.countDocuments({ ...stockFilter, $expr: { $lte: ['$qty', '$minQty'] } }),
     Transfer.countDocuments({ ...transferFilter, status: 'PENDING' }),
-    Stock.aggregate([
+        Stock.aggregate([
       { $match: stockFilter },
-      { $group: { _id: '$store', totalQty: { $sum: '$qty' }, items: { $sum: 1 } } },
+      {
+        $group: {
+          _id: '$store',
+          totalQty: { $sum: '$qty' },
+          items: { $sum: 1 },
+          low: { $sum: { $cond: [{ $lte: ['$qty', '$minQty'] }, 1, 0] } },
+        },
+      },
       { $lookup: { from: 'stores', localField: '_id', foreignField: '_id', as: 'store' } },
       { $unwind: '$store' },
-      { $project: { _id: 0, store: '$store.name', totalQty: 1, items: 1 } },
+      { $project: { _id: 0, storeId: '$_id', store: '$store.name', totalQty: 1, items: 1, low: 1 } },
       { $sort: { store: 1 } },
     ]),
   ]);

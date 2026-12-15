@@ -12,12 +12,11 @@ router.use(protect);
 const keepers = allow('ADMIN', 'CENTRAL_MANAGER', 'STORE_KEEPER');
 const isCentral = (user) => ['ADMIN', 'CENTRAL_MANAGER'].includes(user.role);
 
+// Makes user text safe to use inside a search pattern
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 async function changeStock(req, res, type) {
   const { store, product, qty, note } = req.body ?? {};
-
-    if (!enough) return res.status(400).json({ message: 'Insufficient stock' });
-  if (type === 'OUT') checkLowStock(store, product, qty);   // <- new line
-  res.status(201).json({ message: 'Stock updated' });
 
   if (!Number.isInteger(qty) || qty <= 0) {
     return res.status(400).json({ message: 'Quantity must be a positive whole number' });
@@ -29,8 +28,10 @@ async function changeStock(req, res, type) {
     return res.status(400).json({ message: 'Store or product not found' });
   }
 
-  let enough = true;
+  let enough = true; // must be created BEFORE it is used below
+
   await mongoose.connection.transaction(async (session) => {
+    enough = true;
     if (type === 'IN') {
       await Stock.updateOne({ store, product }, { $inc: { qty } }, { upsert: true, session });
     } else {
@@ -47,13 +48,12 @@ async function changeStock(req, res, type) {
   });
 
   if (!enough) return res.status(400).json({ message: 'Insufficient stock' });
+  if (type === 'OUT') checkLowStock(store, product, qty); // email alert, runs in the background
   res.status(201).json({ message: 'Stock updated' });
 }
 
 router.post('/in', keepers, (req, res) => changeStock(req, res, 'IN'));
 router.post('/out', keepers, (req, res) => changeStock(req, res, 'OUT'));
-// Makes user text safe to use inside a search pattern
-const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 router.get('/', async (req, res) => {
   const filter = isCentral(req.user) ? {} : { store: req.user.store ?? null };
@@ -64,7 +64,9 @@ router.get('/', async (req, res) => {
   const search = String(req.query.search ?? '').trim();
   if (search) {
     const pattern = new RegExp(escapeRegex(search), 'i');
-    filter.product = { $in: await Product.find({ $or: [{ name: pattern }, { sku: pattern }] }).distinct('_id') };
+    filter.product = {
+      $in: await Product.find({ $or: [{ name: pattern }, { sku: pattern }] }).distinct('_id'),
+    };
   }
 
   const query = Stock.find(filter)

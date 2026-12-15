@@ -9,7 +9,9 @@
     "seed": "node --env-file=.env seed/seedStores.js",
     "admin": "node --env-file=.env seed/createAdmin.js",
     "catalog": "node --env-file=.env seed/seedCatalog.js",
-    "start": "node index.js"
+    "start": "node index.js",
+    "testmail": "node --env-file=.env seed/testEmail.js",
+    "resetpass": "node --env-file=.env seed/resetPassword.js"
   },
   "keywords": [],
   "author": "",

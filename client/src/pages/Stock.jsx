@@ -1,25 +1,33 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import api from '../api';
 import Pagination from '../components/Pagination';
 
-export default function Stock() {
+function StockView() {
   const role = localStorage.getItem('role');
   const myStore = localStorage.getItem('store');
   const isCentral = ['ADMIN', 'CENTRAL_MANAGER'].includes(role);
   const canEdit = isCentral || role === 'STORE_KEEPER';
 
+  // The dashboard and the top search box link here with ?store=... or ?search=...
+  const [params] = useSearchParams();
+  const initialFilters = {
+    search: params.get('search') ?? '',
+    store: isCentral ? params.get('store') ?? '' : '',
+    low: params.get('low') === 'true',
+  };
+
   const [data, setData] = useState({ items: [], total: 0, page: 1, pages: 1 });
   const [stores, setStores] = useState([]);
   const [products, setProducts] = useState([]);
   const [refresh, setRefresh] = useState(0);
+  const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState(initialFilters);
+  const [applied, setApplied] = useState(initialFilters);
   const [message, setMessage] = useState({ text: '', isError: false });
   const [form, setForm] = useState({
     action: 'in', store: isCentral ? '' : myStore, product: '', qty: '', note: '',
   });
-
-  const [filters, setFilters] = useState({ search: '', store: '', low: false });
-  const [applied, setApplied] = useState({ search: '', store: '', low: false });
-  const [page, setPage] = useState(1);
 
   useEffect(() => {
     async function load() {
@@ -28,7 +36,9 @@ export default function Stock() {
         api.get('/stores'),
         api.get('/products'),
       ]);
-      setData(s.data);
+      setData(Array.isArray(s.data)
+        ? { items: s.data, total: s.data.length, page: 1, pages: 1 }
+        : s.data);
       setStores(isCentral ? st.data : st.data.filter((x) => x._id === myStore));
       setProducts(p.data);
     }
@@ -40,7 +50,7 @@ export default function Stock() {
   function applyFilters(e) {
     e.preventDefault();
     setApplied(filters);
-    setPage(1); // always go back to the first page when filters change
+    setPage(1); // go back to the first page when filters change
   }
 
   function clearFilters() {
@@ -104,7 +114,7 @@ export default function Stock() {
             onChange={(e) => setFilters({ ...filters, low: e.target.checked })} /> Low stock only
         </label>
         <button type="submit">Search</button>
-        <button type="button" onClick={clearFilters}>Clear</button>
+        <button type="button" className="secondary" onClick={clearFilters}>Clear</button>
       </form>
 
       <table>
@@ -117,8 +127,20 @@ export default function Stock() {
               <td>{r.store?.name}</td>
               <td>{r.product?.name}</td>
               <td>{r.product?.sku}</td>
-              <td>{r.qty} {r.product?.unit}</td>
-              <td>{r.qty <= r.minQty ? <span className="error">Low</span> : 'OK'}</td>
+              <td>
+                <div className="qty" title={`Minimum level: ${r.minQty}`}>
+                  <span>{r.qty} {r.product?.unit}</span>
+                  <span className="qty-bar">
+                    <i className={r.qty <= r.minQty ? 'low' : ''}
+                      style={{ width: `${Math.min(100, (r.qty / Math.max(r.minQty * 3, 1)) * 100)}%` }} />
+                  </span>
+                </div>
+              </td>
+              <td>
+                {r.qty <= r.minQty
+                  ? <span className="badge low">Low stock</span>
+                  : <span className="badge ok">In stock</span>}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -126,4 +148,10 @@ export default function Stock() {
       <Pagination page={data.page} pages={data.pages} total={data.total} onChange={setPage} />
     </>
   );
+}
+
+// Re-opens the page whenever the address changes, so a new search from the top bar always applies
+export default function Stock() {
+  const [params] = useSearchParams();
+  return <StockView key={params.toString()} />;
 }
