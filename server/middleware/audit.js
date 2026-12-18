@@ -36,6 +36,8 @@ const RULES = [
     const reason = b.reason ? `. Reason: ${clean(b.reason, 150)}` : '';
     return `${verb} a transfer request${qty}${reason}`;
   }],
+    ['PUT', /^\/products\/([^/]+)$/, 'CATALOG', (b) => `Edited product ${clean(b.name, 60)}`],
+  ['PUT', /^\/categories\/([^/]+)$/, 'CATALOG', (b) => `Renamed a category to ${clean(b.name, 60)}`],
 ];
 
 async function record(req, res) {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router';
 import {
-  LayoutDashboard, Boxes, ArrowLeftRight, ClipboardList, ShoppingCart,
+  LayoutDashboard, Boxes, ArrowLeftRight, ClipboardList, ShoppingCart, Package,
   Truck, ChartColumn, Users, ScrollText, CircleUser, LogOut, ChevronDown,
 } from 'lucide-react';
 import ErrorBoundary from './ErrorBoundary';
@@ -108,6 +108,7 @@ export default function Layout() {
           {isCentral && (
             <>
               <p className="nav-group">Purchasing</p>
+              <Item to="/products" icon={Package}>Products</Item>
               <Item to="/purchases" icon={ShoppingCart}>Purchases</Item>
               <Item to="/suppliers" icon={Truck}>Suppliers</Item>
             </>

@@ -11,6 +11,7 @@ import Employees from './pages/Employees';
 import Reports from './pages/Reports';
 import Account from './pages/Account';
 import Audit from './pages/Audit';
+import Products from './pages/Products';
 
 export default function App() {
   return (
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="/reports" element={<Reports />} />
                     <Route path="/account" element={<Account />} />
                               <Route path="/audit" element={<Audit />} />
+                                        <Route path="/products" element={<Products />} />
         </Route>
       </Routes>
     </BrowserRouter>
